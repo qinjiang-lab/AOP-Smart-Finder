@@ -6,6 +6,14 @@
 
 AOP-Smart-Finder is a Windows-based tool for discovering adverse outcome pathways (AOPs) and mapping evidence from large-scale literature using commercial large language models (LLMs). It supports two analysis modes: compound-based literature analysis and event-based literature analysis.
 
+⚠️ Important: API Usage and Costs
+
+AOP-Smart-Finder is not free to run. It relies on commercial LLM APIs, which charge users based on their usage. Depending on the model, the number of API calls, and the amount of literature being processed, the costs can add up quickly. Using high-end models for large-scale analysis may result in substantial expenses.
+
+Please check your API provider's pricing before running the tool, keep an eye on your API usage and billing dashboard, and choose models and settings according to your own budget.
+
+You are responsible for all API costs incurred through your use of this tool. The software author does not cover these charges and is not responsible for unexpected API bills. Use it at your own discretion!
+
 > **Current limitation:** AOP-Smart-Finder currently runs on Windows only.
 
 ## Requirements
