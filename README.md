@@ -4,14 +4,14 @@
 
 ## Overview
 
-AOP-Smart-Finder (ASF) is an open-source, LLM-assisted framework for discovering biological events and mapping their relationships from large-scale scientific literature. It supports compound-based and event-based analysis, enabling researchers to explore mechanistic networks across different research topics.
+AOP-Smart-Finder (ASF) is an open-source, LLM-assisted framework for discovering biological events and mapping their relationships from large-scale scientific literature. It provides three complementary analysis modes, supporting single-compound toxicity mechanism analysis and event-based mechanistic network discovery across different research topics.
 
 > **Current limitation:** ASF currently runs on Windows only.
 
 ## Requirements
 
 - **Operating System:** Windows
-- **Python:** Python 3.12.8 is provided as a reference version.  
+- **Python:** Python 3.12.8 is the recommended reference version.  
   https://www.python.org/downloads/release/python-3128/
   - During installation, make sure to select **"Add python.exe to PATH"**.
 - **Literature Input:** Web of Science exported Excel files.
@@ -23,46 +23,47 @@ AOP-Smart-Finder (ASF) is an open-source, LLM-assisted framework for discovering
 2. Ensure Python is installed and available in PATH.
 3. Prepare your Web of Science Excel file(s) as described below.
 4. Configure your LLM API access.
-5. Double-click **`AOP-Smart-Finder.bat`** to launch the program.
+5. Place the Excel file(s) in the main program folder (root directory).
+6. Double-click **`Run_ASF.bat`** to launch the program.
+7. Follow the on-screen instructions to select an analysis mode and provide the required inputs.
+
+The launcher provides guidance for selecting the analysis mode and entering the corresponding inputs. No special Excel file naming convention is required.
 
 ## Preparing Literature Data
 
 ASF uses literature records exported from **Web of Science**.
 
-When exporting records, select at least the following fields:
+To prepare your literature data:
 
-- Title
-- Source
-- Abstract
+1. Search for relevant literature in **Web of Science**.
+2. Select the records you want to export.
+3. Click **Export** and select **Excel** as the export format.
+4. When selecting export fields, make sure to include at least:
+   - Title
+   - Source
+   - Abstract
+5. Export the records as an Excel (`.xlsx`) file.
+6. Place the exported Excel file(s) directly in the main program folder (root directory).
 
-Place the exported Excel file(s) in the main program folder.
-
-### Compound-Based Mode: File Naming
-
-For compound-based analysis (Mode 1), the Excel file name must exactly match the compound name.
-
-Examples:
-
-- `DEHP.xlsx`
-- `DBP.xlsx`
+**There is no requirement to follow a specific Excel file naming convention.** The analysis mode and relevant inputs are specified interactively when running the program through `Run_ASF.bat`.
 
 ### Merging Large Web of Science Exports
 
 Web of Science allows exporting a maximum of 1,000 records per batch. A utility is provided to merge multiple exported files.
 
-1. Export literature records in batches (e.g., 1–1000, 1001–2000, etc.).
+1. Export literature records in batches (e.g., 1–1000, 1001–2000, etc.) using the **Export → Excel** option.
 2. Place all exported Excel files in the **`merge`** folder.
-3. Double-click **`run_merge.bat`**.
+3. Double-click **`Run_merge.bat`**.
 4. Enter a name for the merged file.
 5. The merged file will be saved in the **`merge`** folder.
-6. Move the merged file to the main program folder.
-7. Run **`AOP-Smart-Finder.bat`** to start the analysis.
+6. Move the merged file to the main program folder (root directory).
+7. Double-click **`Run_ASF.bat`** and follow the on-screen instructions.
 
-For datasets containing no more than 1,000 records, simply place the exported Excel file in the main program folder.
+For datasets containing no more than 1,000 records, simply place the exported Excel file in the main program folder and launch the program.
 
 ## LLM API Configuration
 
-ASF relies on commercial LLM APIs for literature screening and analysis. A valid API key is required before processing can begin.
+ASF relies on commercial LLM APIs for literature screening and analysis. A valid API key and corresponding Base URL are required before processing can begin.
 
 Supported LLM providers include:
 
@@ -78,15 +79,13 @@ Common Base URL examples:
 - **DeepSeek:** `https://api.deepseek.com`
 - **OpenRouter:** `https://openrouter.ai/api/v1`
 
-The file **`workflow.pdf`** provides a reference to the previous AOP-Smart workflow and can help users understand API key and Base URL configuration.
-
 ### API Usage and Costs
 
 **Important: ASF is not free to run.**
 
 It relies on commercial LLM APIs, which charge users based on usage. Costs depend on the selected model, number of API calls, and volume of literature being processed. Large-scale analysis using high-end models may incur substantial expenses.
 
-As a rough reference, processing **10,000 literature abstracts** for initial screening and extracting event relationships from **1,000 selected articles** using the `deepseek-flash` model is estimated to cost approximately **$15–$20 USD**.
+As a rough reference, processing **10,000 literature abstracts** for initial screening and extracting event relationships from **1,000 selected articles** using the `deepseek-flash` model is estimated to cost approximately **$15–$20 USD** under the tested configuration. Actual costs may vary depending on model pricing and usage.
 
 Please check your API provider's pricing and rate limits before running the software. Monitor your API usage and billing dashboard, and select models and settings according to your budget.
 
@@ -94,44 +93,37 @@ Please check your API provider's pricing and rate limits before running the soft
 
 ## Running the Analysis
 
+Double-click **`Run_ASF.bat`** to start the program.
+
+The launcher provides on-screen guidance for selecting the analysis mode and entering the required information. Follow the prompts to configure and start your analysis.
+
 During execution, the program will prompt you to specify the number of concurrent threads. The default is **20**.
 
 Adjust this setting according to the rate limits and concurrency restrictions of your selected LLM provider.
 
 ## Analysis Modes
 
-ASF provides two complementary analysis modes.
+ASF provides three analysis modes for different research needs. Select the desired mode when prompted by the program.
 
-### Mode 1: Compound-Based Literature Analysis
+### Mode 1: Single-Compound Mode
 
-This mode identifies biological events and their relationships associated with a specific compound or stressor.
+Extracts toxicity mechanisms from literature involving exposure to a single compound alone.
 
-1. Select **Mode 1**.
-2. Enter the compound name.
-3. Optionally provide a one-sentence prompt describing the toxicity mechanisms or biological processes of interest. This field can be left blank.
-4. Start the analysis and wait for processing to finish.
+- **Input:** Chemical name.
+- **Optional:** Additional requirements specifying particular toxicity mechanisms or biological processes of interest. Leave blank for unrestricted analysis.
 
-The program generates a folder named after the compound in the current directory:
+### Mode 2: Predefined-Event Mode
 
-`./<compound_name>/`
+Starts from a user-defined set of biological events, identifies relationships among them, and expands the network by adding relevant upstream and downstream events.
 
-The main output file is:
+- **Input:** A predefined set of biological events describing the research topic.
 
-- **`AOP_network.xlsx`** – A mechanistic network containing biological events and their relationships, with hyperlinks to the original literature for evidence checking.
+### Mode 3: Mini Mode
 
-### Mode 2: Event-Based Literature Analysis
+Extracts relationships only among the user-defined biological events, without adding extra upstream or downstream events.
 
-This mode identifies relationships among user-defined biological events and can be applied to different research topics without requiring a specific compound name.
-
-1. Select **Mode 2**.
-2. Configure your event list of interest through the analysis prompt.
-3. Provide a prompt specifying the biological events and relationships to prioritize.
-
-Example prompt:
-
-> Prioritize extracting causal relationships involving increases in reactive oxygen species (ROS), oxidative stress, TDP-43 aggregation, mitochondrial dysfunction, neuroinflammation, decreases in neuronal network function, and human amyotrophic lateral sclerosis (ALS).
-
-**Important:** Write the prompt as a single line without line breaks, then start the analysis and wait for the results.
+- **Input:** A predefined set of biological events describing the research topic.
+- **Advantage:** Very low API cost, suitable for focused analysis of specific event sets.
 
 ## Notes
 

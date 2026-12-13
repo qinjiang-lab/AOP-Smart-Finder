@@ -7,17 +7,32 @@ from html import unescape
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from threading import Lock
 from pathlib import Path
+from ASF_paths import (
+    PROJECT_ROOT,
+    FILE_DIR,
+    PROMPT_DIR,
+    INPUT_WORD,
+    WORK_DIR
+)
 
-INDEX_FILE = "./File/Index.txt"
-SMART_FILE = "./File/AOP-Smart.json"
-API_CONFIG_FILE = Path("./API.json")
+# Knowledge base
+INDEX_FILE = FILE_DIR / "Index.txt"
+SMART_FILE = FILE_DIR / "AOP-Smart.json"
 
-input_word = os.environ.get("INPUT_WORD", "").strip()
+# API configuration
+API_CONFIG_FILE = PROJECT_ROOT / "API.json"
+
+# Input compound / dataset name
+input_word = INPUT_WORD
 
 if not input_word:
-    raise SystemExit("❌ No INPUT_WORD has been received. Please run it via bat or set it in the environment variables.")
+    raise SystemExit("No INPUT_WORD received.")
 
-BASE_DIR = Path(__file__).resolve().parent / "File"
+if WORK_DIR is None:
+    raise SystemExit("No processing workspace received.")
+
+# Prompt templates: Script/File/
+BASE_DIR = PROMPT_DIR
 
 
 def _load(name: str) -> str:
@@ -28,14 +43,17 @@ PROMPT_TEMPLATES = {
     "screen_article": {
         "1": _load("screen_article1.txt"),
         "2": _load("screen_article2.txt"),
+        "3": _load("screen_article3.txt"),
     },
     "get_id": {
         "1": _load("get_id1.txt"),
         "2": _load("get_id2.txt"),
+        "3": _load("get_id3.txt"),
     },
     "get_ker": {
         "1": _load("get_ker1.txt"),
         "2": _load("get_ker2.txt"),
+        "3": _load("get_ker3.txt"),
     },
 }
 
@@ -98,10 +116,7 @@ def _mask_api_key(api_key):
 
 
 def resolve_llm_credentials():
-    print("\n" + "=" * 80)
     print("[INPUT] Please configure your LLM API settings:")
-    print("        (These credentials will be used to process and extract AOP data)")
-
     saved_configs = _load_api_configs()
 
     if saved_configs:
@@ -219,7 +234,8 @@ def screen_article(client, model_name, temperature, title, abstract, compound_de
 # --------------------------
 # Step 1: KE selection
 # --------------------------
-def get_relevant_ke_ids(client, question, model_name, temperature, top_n, compound_desc, toxicity_focus, prompt_version="1"):
+def get_relevant_ke_ids(client, question, model_name, temperature, top_n, compound_desc, toxicity_focus,
+                        prompt_version="1"):
     with open(INDEX_FILE, "r", encoding="utf-8") as f:
         index_data = f.read()
 
@@ -388,7 +404,8 @@ def build_context_from_ke_ids(ke_ids):
     return context
 
 
-def run_llm(client, model_name, context, question, max_tokens, temperature, compound_desc, toxicity_focus="", prompt_version="1"):
+def run_llm(client, model_name, context, question, max_tokens, temperature, compound_desc, toxicity_focus="",
+            prompt_version="1"):
     template = PROMPT_TEMPLATES["get_ker"][prompt_version]
     system_prompt = template.format(
         compound_desc=compound_desc,
@@ -445,12 +462,16 @@ def process_article(idx, art, client, model_name, temperature, max_tokens, top_n
                     json.dump(skipped_data, f, ensure_ascii=False, indent=2)
             return
 
-        # ---------- Step 1: KE selection ----------
-        ke_ids = get_relevant_ke_ids(client, question, model_name, temperature, top_n, compound_desc, toxicity_focus,
-                                     prompt_version)
-
-        # ---------- Step 2: Build context ----------
-        context = build_context_from_ke_ids(ke_ids)
+        # ---------- Step 1 & 2: KE selection + context ----------
+        if prompt_version == "3":
+            ke_ids = []
+            context = ""
+        else:
+            ke_ids = get_relevant_ke_ids(
+                client, question, model_name, temperature, top_n,
+                compound_desc, toxicity_focus, prompt_version
+            )
+            context = build_context_from_ke_ids(ke_ids)
 
         # ---------- Step 3: Extract causal pairs ----------
         result_text = run_llm(client, model_name, context, question, max_tokens,
@@ -673,9 +694,9 @@ def apply_candidate_mapping(output_data, mapping):
 def post_process_candidate_events(client, model_name, compound_desc, input_word,
                                   output_file, output_data, force=True):
     """Unify candidate event names in Finder.json and write back."""
-    map_file = f"./{input_word}/candidate_unify_map.json"
+    map_file = WORK_DIR / "candidate_unify_map.json"
 
-    if not force and os.path.exists(map_file):
+    if not force and map_file.exists():
         print(f"[INFO] Candidate mapping already exists at {map_file}, skipping unification.")
         return output_data
 
@@ -708,61 +729,56 @@ def post_process_candidate_events(client, model_name, compound_desc, input_word,
 
 
 def main():
-    print("=== AOP-Smart-Finder ===")
 
     with open(SMART_FILE, "r", encoding="utf-8") as f:
         smart_data = json.load(f)
         xml_version = smart_data.get("metadata", {}).get("xml_version", "Unknown")
         print(f"[INFO] Knowledge Base AOP-Wiki_XML Version: {xml_version}")
 
-    print("\n" + "=" * 80)
-    print("[NOTICE] If you need to update the knowledge base version:")
-    print("         1. Delete all files in the 'File' folder.")
-    print("         2. Rename the newly downloaded XML file to 'aop-wiki.xml'.")
-    print("         3. Place it into the 'File' folder.")
-    print("         4. Restart the current BAT program.")
-    print("=" * 80 + "\n")
-
     temperature = 0
     max_tokens = 20000
     top_n = 10
     while not (s := input("Max threads (default 20): ").strip()).isdigit() and s: print("Please enter a number")
     max_threads = int(s) if s else 20
-
     base_url, api_key = resolve_llm_credentials()
     compound_desc = input_word
     client = OpenAI(api_key=api_key, base_url=base_url)
 
     models = client.models.list()
     model_list = [m.id for m in models.data]
-
+    toxicity_focus = ""
     print("\nAvailable Models:")
     for i, m in enumerate(model_list):
         print(f"  {i}: {m}")
-
     model_name = model_list[int(input("  -> Select model by index: "))]
-    print("\n" + "-" * 80)
-    print("[OPTIONAL] Extraction Guidance:")
-    print("        (Provide a sentence or a paragraph to guide the LLM to focus on")
-    print("         specific toxicities, mechanisms, target organs, etc.)")
-    print("        (If left blank, it will extract all KERs of the target compound by default.)")
-    toxicity_focus = input("  -> Enter your guidance: ").strip()
-
+    print()
     print("\n[OPTIONAL] Prompt Version:")
-    print("        1 = Single-compound mode (only compound-alone exposure evidence is used)")
-    print("        2 = No-compound-restriction mode")
+    print("  1 = Single-compound mode: extract toxicity mechanisms from single-compound-alone exposure")
+    print("  2 = Predefined-event mode: start from given biological events, find links, and add upstream/downstream events")
+    print("  3 = Mini mode: only extract relations among given events; no extra knowledge, very low cost")
     while True:
-        prompt_version = input("  -> Select prompt version (1/2, default 1): ").strip() or "1"
-        if prompt_version in ("1", "2"):
+        print()
+        prompt_version = input("  -> Select analysis mode (1/3, default 1): ").strip() or "1"
+        if prompt_version in ("1", "2", "3"):
             break
-        print("     Invalid input, please enter 1 or 2.")
+        print("     Invalid input, please enter 1 or 2 or 3.")
+    if prompt_version == "1":
+        compound_desc = input("  -> Enter chemical name: ").strip()
+        toxicity_focus = input("  -> Enter additional requirements (leave blank for no restriction): ").strip()
 
-    print("=" * 80 + "\n")
-    with open(f"./{input_word}/wos_articles.json", "r", encoding="utf-8") as f:
+    if prompt_version == "2":
+        compound_desc = "None"
+        toxicity_focus = input("  -> Enter predefined biological event set (single line, no line breaks): ").strip()
+
+    if prompt_version == "3":
+        compound_desc = "None"
+        toxicity_focus = input("  -> Enter predefined biological event set (single line, no line breaks): ").strip()
+
+    with open(WORK_DIR / "wos_articles.json", "r", encoding="utf-8") as f:
         articles = json.load(f)
 
-    output_file = f"./{input_word}/Finder.json"
-    skipped_file = f"./{input_word}/Finder_skipped.json"
+    output_file = WORK_DIR / "Finder.json"
+    skipped_file = WORK_DIR / "Finder_skipped.json"
 
     output_data = load_json_safe(output_file)
     skipped_data = load_json_safe(skipped_file)

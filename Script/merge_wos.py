@@ -1,10 +1,13 @@
 import os
 import glob
 import pandas as pd
-
+from ASF_paths import MERGE_DIR
 
 def merge_wos_files():
-    merge_dir = './merge'
+
+    MERGE_DIR.mkdir(parents=True, exist_ok=True)
+
+    merge_dir = str(MERGE_DIR)
     search_pattern = os.path.join(merge_dir, '*.xls*')
 
     # Find all matching files
@@ -43,7 +46,7 @@ def merge_wos_files():
     for file in valid_files:
         try:
             if file.endswith('.xls'):
-                df = pd.read_excel(file, engine='xlrd')
+                df = pd.read_excel(file, engine='calamine')
             else:
                 df = pd.read_excel(file, engine='openpyxl')
             df_list.append(df)

@@ -3,30 +3,21 @@
 import pandas as pd
 import json
 import os
+from ASF_paths import INPUT_FILE, INPUT_WORD, WORK_DIR
 
 # ------------------------------
-# Get user input
+# Get input file from Main.py
 # ------------------------------
-input_word = os.environ.get("INPUT_WORD", "").strip()
-input_file = os.environ.get("INPUT_FILE", "").strip()
+input_word = INPUT_WORD
 
 if not input_word:
-    raise SystemExit("❌ No INPUT_WORD has been received. Please run it via bat or set it in the environment variables.")
+    raise SystemExit("No INPUT_WORD received.")
 
-# print(f"[WOS_manage.py] Received input: {input_word}")
-user_input = input_word
+if INPUT_FILE is None or not INPUT_FILE.is_file():
+    raise FileNotFoundError("Input Excel file not found.")
 
-if not user_input.lower().endswith((".xls", ".xlsx")):
-    if os.path.exists(user_input + ".xls"):
-        input_file = user_input + ".xls"
-    elif os.path.exists(user_input + ".xlsx"):
-        input_file = user_input + ".xlsx"
-    else:
-        input_file = user_input + ".xls"
-else:
-    input_file = user_input
+input_file = INPUT_FILE
 
-base_name = os.path.splitext(os.path.basename(input_file))[0]
 # DOI
 columns_to_extract = ["Article Title", "Abstract", "UT (Unique ID)", "DOI"]
 
@@ -47,13 +38,11 @@ except Exception as e:
 # ------------------------------
 if "DOI" not in df.columns and "DI" in df.columns:
     df = df.rename(columns={"DI": "DOI"})
-    print("Note: Renamed column 'DI' to 'DOI' for compatibility.")
 
 if "UT (Unique ID)" not in df.columns:
     # 如果不在，再检查是否是 'UT (Unique WOS ID)'，如果是则改名
     if "UT (Unique WOS ID)" in df.columns:
         df = df.rename(columns={"UT (Unique WOS ID)": "UT (Unique ID)"})
-        print("Note: Renamed column 'UT (Unique WOS ID)' to 'UT (Unique ID)' for compatibility.")
 # ------------------------------
 # Check if required columns exist
 # ------------------------------
@@ -67,10 +56,13 @@ df_extract = df_extract.fillna("")
 df_extract = df_extract.rename(columns={"UT (Unique ID)": "UT"})
 data = df_extract.to_dict(orient="records")
 
-output_dir = base_name
-os.makedirs(output_dir, exist_ok=True)
-WOS = "wos_articles"
-output_file = os.path.join(output_dir, f"{WOS}.json")
+# ------------------------------
+# Output directory
+# ------------------------------
+
+WORK_DIR.mkdir(parents=True, exist_ok=True)
+
+output_file = WORK_DIR / "wos_articles.json"
 
 # ------------------------------
 # Save as JSON

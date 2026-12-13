@@ -2,12 +2,13 @@ from lxml import etree
 import json
 import re
 import hashlib
+from ASF_paths import FILE_DIR
 
 # -----------------------------
 # Config
 # -----------------------------
-xml_file = "./File/aop-wiki.xml"
-output_json = "./File/AOP-Smart.json"
+xml_file = FILE_DIR / "aop-wiki.xml"
+output_json = FILE_DIR / "AOP-Smart.json"
 
 ns = {"aopns": "http://www.aopkb.org/aop-xml"}
 
@@ -315,8 +316,8 @@ def main():
 
 
 def index():
-    input_json = "./File/AOP-Smart.json"
-    output_txt = "./File/Index.txt"
+    input_json = FILE_DIR / "AOP-Smart.json"
+    output_txt = FILE_DIR / "Index.txt"
 
     prompt = """
     """

@@ -11,20 +11,17 @@ import networkx as nx
 from openpyxl import load_workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 from openpyxl.utils import get_column_letter
-
+from ASF_paths import INPUT_WORD, WORK_DIR
 # ============================================================
 # 1. Configuration
 # ============================================================
 
-input_word = os.environ.get("INPUT_WORD", "").strip()
+input_word = INPUT_WORD
 
-if not input_word:
-    raise SystemExit(
-        "No INPUT_WORD has been received. "
-        "Please run it via bat or set it in the environment variables."
-    )
+if WORK_DIR is None:
+    raise SystemExit("No processing workspace received.")
 
-BASE_DIR = Path("./") / input_word
+BASE_DIR = WORK_DIR
 
 FINDER_PATH = BASE_DIR / "Finder.json"
 SKIPPED_PATH = BASE_DIR / "Finder_skipped.json"
@@ -32,9 +29,6 @@ WOS_PATH = BASE_DIR / "wos_articles.json"
 
 OUTPUT_XLSX = BASE_DIR / "AOP_network.xlsx"
 OUTPUT_TXT = BASE_DIR / "AOP_articles.txt"
-
-FULLTEXT_DIR = BASE_DIR / "Fulltext"
-FULLTEXT_DIR.mkdir(parents=True, exist_ok=True)
 
 # Minimum number of supporting articles required for an edge.
 MIN_SUPPORT = 1
@@ -731,6 +725,14 @@ summary_df = pd.DataFrame(
 # 13. Export Excel Workbook
 # ============================================================
 
+# Only control the final workbook layout here.
+# All calculations above (including group assignment and summary statistics)
+# are intentionally retained and remain unchanged.
+export_edges_df = all_edges_df.drop(
+    columns=["Group", "Verification_Status"],
+    errors="ignore"
+)
+
 with pd.ExcelWriter(
         OUTPUT_XLSX,
         engine="openpyxl"
@@ -741,31 +743,11 @@ with pd.ExcelWriter(
         index=False
     )
 
-    summary_df.to_excel(
-        writer,
-        sheet_name="Summary",
-        index=False
-    )
-
-    all_edges_df.to_excel(
+    export_edges_df.to_excel(
         writer,
         sheet_name="All_Edges",
         index=False
     )
-
-    for group_name in group_names:
-        group_records = [
-            record for record in edge_records
-            if record["Group"] == group_name
-        ]
-
-        group_df = make_edge_dataframe(group_records)
-
-        group_df.to_excel(
-            writer,
-            sheet_name=group_name[:31],
-            index=False
-        )
 
 # ============================================================
 # 14. Format Excel Workbook and Add Hyperlinks
@@ -919,4 +901,3 @@ with open(
         f.write("\n")
         f.write("=" * 100)
         f.write("\n\n")
-
