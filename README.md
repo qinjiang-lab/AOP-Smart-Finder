@@ -118,7 +118,7 @@ Starts from a user-defined set of biological events, identifies relationships am
 
 - **Input:** A predefined set of biological events describing the research topic.
 
-### Mode 3: Mini Mode
+### Mode 3: Mini Mode (Special Mode 2)
 
 Extracts relationships only among the user-defined biological events, without adding extra upstream or downstream events.
 
